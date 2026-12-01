@@ -42,7 +42,7 @@ export default function ParteModal({
   }
 
   function podeSalvar() {
-    return Boolean(nome && telefone && cpf);
+    return Boolean(nome.trim());
   }
 
   function salvar() {
@@ -91,7 +91,7 @@ export default function ParteModal({
             </div>
             <div className="mb-4">
               <label className="mb-1 block text-sm font-medium text-slate-700 dark:text-slate-300">
-                Telefone
+                Telefone <span className="font-normal text-slate-400">(opcional)</span>
               </label>
               <input
                 type="tel"
@@ -104,7 +104,7 @@ export default function ParteModal({
             </div>
             <div className="mb-4">
               <label className="mb-1 block text-sm font-medium text-slate-700 dark:text-slate-300">
-                CPF
+                CPF <span className="font-normal text-slate-400">(opcional)</span>
               </label>
               <input
                 type="text"

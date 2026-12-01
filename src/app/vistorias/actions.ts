@@ -28,9 +28,13 @@ export async function solicitarVistoria(tipo: "ENTRADA" | "SAIDA", formData: For
   }
 
   const processoId = String(formData.get("processoId") || "");
-  const comprovanteUrl = String(formData.get("comprovanteUrl") || "");
+  // Vistoria de entrada sem comprovante = marcada como "Sem Sinal".
+  const semSinal = formData.get("semSinal") === "on";
+  const comprovanteUrl = semSinal ? "" : String(formData.get("comprovanteUrl") || "");
   if (!processoId) throw new Error("Selecione o processo.");
-  if (!comprovanteUrl) throw new Error("Anexe o comprovante do pagamento do sinal.");
+  if (!semSinal && !comprovanteUrl) {
+    throw new Error("Anexe o comprovante do pagamento do sinal ou marque Sem Sinal.");
+  }
 
   const agendamento = lerAgendamento(formData);
 
@@ -43,9 +47,9 @@ export async function solicitarVistoria(tipo: "ENTRADA" | "SAIDA", formData: For
     data: {
       tipo,
       processoId,
-      comprovanteUrl,
-      comprovanteNome: (formData.get("comprovanteNome") as string) || null,
-      comprovanteTipo: (formData.get("comprovanteTipo") as string) || null,
+      comprovanteUrl: comprovanteUrl || null,
+      comprovanteNome: semSinal ? null : (formData.get("comprovanteNome") as string) || null,
+      comprovanteTipo: semSinal ? null : (formData.get("comprovanteTipo") as string) || null,
       ...agendamento,
       solicitadoPorId: session.user.id,
     },
@@ -56,14 +60,14 @@ export async function solicitarVistoria(tipo: "ENTRADA" | "SAIDA", formData: For
     entidadeId: criada.id,
     referencia: processo.numeroProcesso,
     acao: "Solicitou",
-    detalhe: "Vistoria de entrada solicitada",
+    detalhe: `Vistoria de entrada solicitada${semSinal ? " (sem sinal)" : ""}`,
   });
 
   await notificar({
     categoria: "VISTORIA",
     perfis: ["ADMIN", "VISTORIADOR", "ADMINISTRATIVO"],
     excetoUsuarioId: session.user.id,
-    mensagem: `Nova vistoria de entrada ${agendamento.agendadaPara ? `agendada para ${formatData(agendamento.agendadaPara)}` : "solicitada"} — processo ${processo.numeroProcesso}`,
+    mensagem: `Nova vistoria de entrada ${agendamento.agendadaPara ? `agendada para ${formatData(agendamento.agendadaPara)}` : "solicitada"} — processo ${processo.numeroProcesso}${semSinal ? " (sem sinal)" : ""}`,
     link: `/vistorias/${criada.id}`,
   });
 
@@ -150,4 +154,47 @@ export async function concluirVistoria(vistoriaId: string, formData: FormData) {
   });
 
   revalidarVistorias();
+}
+
+export async function excluirSolicitacaoVistoria(vistoriaId: string) {
+  const session = await auth();
+  if (session?.user.role !== "ADMIN") {
+    throw new Error("Apenas administradores podem excluir solicitações de vistoria.");
+  }
+
+  const vistoria = await prisma.vistoria.findUnique({
+    where: { id: vistoriaId },
+    include: { processo: { select: { numeroProcesso: true } } },
+  });
+  if (!vistoria) return;
+  const tipoTexto = vistoria.tipo === "SAIDA" ? "saída" : "entrada";
+
+  await prisma.$transaction([
+    prisma.vistoria.delete({ where: { id: vistoriaId } }),
+    prisma.notificacao.deleteMany({ where: { link: `/vistorias/${vistoriaId}` } }),
+    ...(vistoria.distratoId
+      ? [
+          prisma.distratoAuditoria.create({
+            data: {
+              distratoId: vistoria.distratoId,
+              secao: "SOLICITACAO_VISTORIA_SAIDA",
+              acao: "Excluiu",
+              detalhe: "Solicitação de vistoria de saída excluída pelo administrador",
+              usuarioId: session.user.id,
+            },
+          }),
+        ]
+      : []),
+  ]);
+
+  await registrarAuditoria({
+    entidade: "VISTORIA",
+    entidadeId: vistoriaId,
+    referencia: vistoria.processo.numeroProcesso,
+    acao: "Excluiu",
+    detalhe: `Solicitação de vistoria de ${tipoTexto} excluída`,
+  });
+
+  revalidarVistorias();
+  if (vistoria.distratoId) revalidatePath(`/distrato/${vistoria.distratoId}`);
 }

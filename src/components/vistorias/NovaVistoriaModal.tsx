@@ -31,6 +31,7 @@ export default function NovaVistoriaModal({
   const [erro, setErro] = useState<string | null>(null);
   const [busca, setBusca] = useState("");
   const [selecionado, setSelecionado] = useState<ProcessoOpcao | null>(null);
+  const [semSinal, setSemSinal] = useState(false);
   const router = useRouter();
 
   const filtrados = useMemo(() => {
@@ -44,6 +45,7 @@ export default function NovaVistoriaModal({
   function abrir() {
     setBusca("");
     setSelecionado(null);
+    setSemSinal(false);
     setErro(null);
     setAberto(true);
   }
@@ -148,10 +150,24 @@ export default function NovaVistoriaModal({
             <CamposAgendamento hoje={hoje} />
 
             <div className="mb-6">
-              <label className="mb-1 block text-sm font-medium text-slate-700 dark:text-slate-300">
-                Comprovante do pagamento do sinal
+              <label className="mb-3 flex items-center gap-2 text-sm text-slate-700 dark:text-slate-300">
+                <input
+                  type="checkbox"
+                  name="semSinal"
+                  checked={semSinal}
+                  onChange={(e) => setSemSinal(e.target.checked)}
+                  className="h-4 w-4"
+                />
+                Sem Sinal
               </label>
-              <BlobUploadInput name="comprovante" accept="image/*,application/pdf" required />
+              {!semSinal && (
+                <>
+                  <label className="mb-1 block text-sm font-medium text-slate-700 dark:text-slate-300">
+                    Comprovante do pagamento do sinal
+                  </label>
+                  <BlobUploadInput name="comprovante" accept="image/*,application/pdf" required />
+                </>
+              )}
             </div>
 
             {erro && <p className="mb-3 text-xs text-red-600 dark:text-red-400">{erro}</p>}

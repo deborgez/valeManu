@@ -6,6 +6,8 @@ import { redirect } from "next/navigation";
 import { parseDataLocal } from "@/lib/datahora";
 import { parseMoeda } from "@/lib/masks";
 import { registrarAuditoria } from "@/lib/auditoria";
+import { apagarProcessoCompleto } from "@/lib/exclusaoProcesso";
+import { revalidatePath } from "next/cache";
 
 const TIPOS_FIANCA = [
   "FIADOR",
@@ -136,4 +138,34 @@ export async function editarProcesso(processoId: string, formData: FormData) {
   });
 
   redirect(`/cadastro/${processoId}`);
+}
+
+export async function excluirProcesso(processoId: string, formData: FormData) {
+  const session = await auth();
+  if (session?.user.role !== "ADMIN") {
+    throw new Error("Apenas administradores podem excluir processos.");
+  }
+
+  const processo = await prisma.processo.findUniqueOrThrow({
+    where: { id: processoId },
+    select: { numeroProcesso: true },
+  });
+  if (String(formData.get("confirmacao") || "").trim() !== processo.numeroProcesso.trim()) {
+    throw new Error("O número digitado não confere com o do processo.");
+  }
+
+  const removidos = await prisma.$transaction((tx) => apagarProcessoCompleto(tx, processoId), {
+    timeout: 30000,
+  });
+
+  await registrarAuditoria({
+    entidade: "PROCESSO",
+    entidadeId: processoId,
+    referencia: processo.numeroProcesso,
+    acao: "Excluiu",
+    detalhe: `Processo excluído (distratos removidos: ${removidos.distratos}; vistorias removidas: ${removidos.vistorias})`,
+  });
+
+  revalidatePath("/", "layout");
+  redirect("/cadastro");
 }

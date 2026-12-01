@@ -6,7 +6,12 @@ import { formatData, formatDataHora, hojeSaoPaulo, parseDataLocal } from "@/lib/
 import { formatMoedaExibicao } from "@/lib/masks";
 import { podeEntregarVistoria, podeSolicitarVistoria } from "@/lib/perfis";
 import { LABEL_TIPO_VISTORIA, prazoVistoria, situacaoVistoria } from "@/lib/vistorias";
-import { concluirVistoria, solicitarVistoria } from "@/app/vistorias/actions";
+import {
+  concluirVistoria,
+  excluirSolicitacaoVistoria,
+  solicitarVistoria,
+} from "@/app/vistorias/actions";
+import ExcluirVistoriaBotao from "./ExcluirVistoriaBotao";
 import { listarProcessosParaVistoria } from "@/lib/processosVistoria";
 import ArquivoPreviewBotao from "@/components/distrato/ArquivoPreviewBotao";
 import NovaVistoriaModal from "./NovaVistoriaModal";
@@ -19,6 +24,7 @@ export default async function QuadroVistorias({ tipo }: { tipo: "ENTRADA" | "SAI
   const podeSolicitar = podeSolicitarVistoria(role);
   const podeEntregar = podeEntregarVistoria(role);
   const podeVerDistrato = role === "ADMIN" || role === "ADMINISTRATIVO";
+  const podeExcluir = role === "ADMIN";
   const tipoLabel = LABEL_TIPO_VISTORIA[tipo];
   const hojeStr = hojeSaoPaulo();
   const hoje = parseDataLocal(hojeStr);
@@ -136,22 +142,37 @@ export default async function QuadroVistorias({ tipo }: { tipo: "ENTRADA" | "SAI
                   label="Ver comprovante"
                 />
               ) : (
-                <span className="text-slate-400 dark:text-slate-500">—</span>
+                <span className="whitespace-nowrap rounded-full bg-amber-100 px-2.5 py-0.5 text-xs font-semibold text-amber-800 dark:bg-amber-950 dark:text-amber-300">
+                  Sem sinal
+                </span>
               )}
             </td>
           )}
           {podeEntregar && (
             <td className="px-4 py-2 text-right">
-              {v.status === "PENDENTE" && (
-                <ConcluirVistoriaModal
-                  hoje={hojeStr}
-                  participacao={v.tipo === "SAIDA"}
-                  action={async (formData: FormData) => {
-                    "use server";
-                    await concluirVistoria(v.id, formData);
-                  }}
-                />
-              )}
+              <div className="flex items-center justify-end gap-2">
+                {v.status === "PENDENTE" && (
+                  <ConcluirVistoriaModal
+                    hoje={hojeStr}
+                    participacao={v.tipo === "SAIDA"}
+                    action={async (formData: FormData) => {
+                      "use server";
+                      await concluirVistoria(v.id, formData);
+                    }}
+                  />
+                )}
+                {podeExcluir && (
+                  <ExcluirVistoriaBotao
+                    numeroProcesso={v.processo.numeroProcesso}
+                    tipoLabel={tipoLabel}
+                    temDistrato={Boolean(v.distratoId)}
+                    action={async () => {
+                      "use server";
+                      await excluirSolicitacaoVistoria(v.id);
+                    }}
+                  />
+                )}
+              </div>
             </td>
           )}
         </tr>

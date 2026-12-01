@@ -7,7 +7,8 @@ import { formatData, formatDataHora, hojeSaoPaulo, parseDataLocal } from "@/lib/
 import { formatMoedaExibicao } from "@/lib/masks";
 import { podeEntregarVistoria } from "@/lib/perfis";
 import { LABEL_TIPO_VISTORIA, prazoVistoria, situacaoVistoria } from "@/lib/vistorias";
-import { concluirVistoria } from "../actions";
+import { concluirVistoria, excluirSolicitacaoVistoria } from "../actions";
+import ExcluirVistoriaBotao from "@/components/vistorias/ExcluirVistoriaBotao";
 import ArquivoPreviewBotao from "@/components/distrato/ArquivoPreviewBotao";
 import ConcluirVistoriaModal from "@/components/vistorias/ConcluirVistoriaModal";
 
@@ -94,6 +95,9 @@ export default async function SolicitacaoVistoriaPage({
           <Campo rotulo="Valor do aluguel">
             {v.processo.valorAluguel ? `R$ ${formatMoedaExibicao(v.processo.valorAluguel)}` : "—"}
           </Campo>
+          {v.tipo === "ENTRADA" && !v.comprovanteUrl && (
+            <Campo rotulo="Sinal">Sem sinal</Campo>
+          )}
           {v.tipo === "SAIDA" && (
             <Campo rotulo="Desejam participar">
               {[v.locadorDesejaParticipar && "Locador", v.locatarioDesejaParticipar && "Locatário"]
@@ -145,16 +149,29 @@ export default async function SolicitacaoVistoriaPage({
               </Link>
             )}
           </div>
-          {!entregue && podeEntregar && (
-            <ConcluirVistoriaModal
-              hoje={hojeStr}
-              participacao={v.tipo === "SAIDA"}
-              action={async (formData: FormData) => {
-                "use server";
-                await concluirVistoria(id, formData);
-              }}
-            />
-          )}
+          <div className="flex items-center gap-2">
+            {role === "ADMIN" && (
+              <ExcluirVistoriaBotao
+                numeroProcesso={v.processo.numeroProcesso}
+                tipoLabel={tipoLabel}
+                temDistrato={Boolean(v.distratoId)}
+                action={async () => {
+                  "use server";
+                  await excluirSolicitacaoVistoria(id);
+                }}
+              />
+            )}
+            {!entregue && podeEntregar && (
+              <ConcluirVistoriaModal
+                hoje={hojeStr}
+                participacao={v.tipo === "SAIDA"}
+                action={async (formData: FormData) => {
+                  "use server";
+                  await concluirVistoria(id, formData);
+                }}
+              />
+            )}
+          </div>
         </div>
       </section>
     </div>

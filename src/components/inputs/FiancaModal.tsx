@@ -64,7 +64,6 @@ export default function FiancaModal({
   function podeSalvar() {
     if (!tipo) return false;
     if (precisaNome(tipo) && !nome) return false;
-    if (tipo === "FIADOR" && (!telefone || !rg || !cpf)) return false;
     return true;
   }
 
@@ -125,7 +124,7 @@ export default function FiancaModal({
                   <>
                     <div className="mb-4">
                       <label className="mb-1 block text-sm font-medium text-slate-700 dark:text-slate-300">
-                        Telefone
+                        Telefone <span className="font-normal text-slate-400">(opcional)</span>
                       </label>
                       <input
                         type="tel"
@@ -139,7 +138,7 @@ export default function FiancaModal({
                     <div className="mb-6 grid grid-cols-2 gap-4">
                       <div>
                         <label className="mb-1 block text-sm font-medium text-slate-700 dark:text-slate-300">
-                          RG
+                          RG <span className="font-normal text-slate-400">(opcional)</span>
                         </label>
                         <input
                           value={rg}
@@ -149,7 +148,7 @@ export default function FiancaModal({
                       </div>
                       <div>
                         <label className="mb-1 block text-sm font-medium text-slate-700 dark:text-slate-300">
-                          CPF
+                          CPF <span className="font-normal text-slate-400">(opcional)</span>
                         </label>
                         <input
                           type="text"

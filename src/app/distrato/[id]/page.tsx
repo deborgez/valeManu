@@ -375,7 +375,8 @@ export default async function DistratoDetalhePage({
             {locadores.length > 0 ? (
               locadores.map((l) => (
                 <p key={l.id} className="text-slate-700 dark:text-slate-300">
-                  {l.nome} — {l.telefone}
+                  {l.nome}
+                  {l.telefone ? ` — ${l.telefone}` : ""}
                 </p>
               ))
             ) : (
@@ -387,7 +388,8 @@ export default async function DistratoDetalhePage({
             {locatarios.length > 0 ? (
               locatarios.map((l) => (
                 <p key={l.id} className="text-slate-700 dark:text-slate-300">
-                  {l.nome} — {l.telefone}
+                  {l.nome}
+                  {l.telefone ? ` — ${l.telefone}` : ""}
                 </p>
               ))
             ) : (
