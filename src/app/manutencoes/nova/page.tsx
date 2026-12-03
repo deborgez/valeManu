@@ -157,7 +157,7 @@ export default async function NovaManutencaoPage({
 
         <div className="mb-4">
           <label className="mb-1 block text-sm font-medium text-slate-700 dark:text-slate-300">
-            CPF do solicitante (opcional)
+            CPF/CNPJ do solicitante (opcional)
           </label>
           <CpfInput name="solicitanteCpf" className={CAMPO_CLASSE} />
         </div>

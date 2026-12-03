@@ -1,7 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { formatTelefone, formatCPF } from "@/lib/masks";
+import { formatTelefone, formatCPF, formatCNPJ, tipoDocumento, type TipoDocumento } from "@/lib/masks";
+import TipoPessoa from "./TipoPessoa";
 import { LABEL_TIPO_FIANCA } from "@/lib/labels";
 
 const CAMPO_CLASSE =
@@ -51,6 +52,8 @@ export default function FiancaModal({
   const [telefone, setTelefone] = useState("");
   const [rg, setRg] = useState("");
   const [cpf, setCpf] = useState("");
+  const [pessoa, setPessoa] = useState<TipoDocumento>("CPF");
+  const juridica = pessoa === "CNPJ";
 
   function abrir() {
     setTipo(valorAtual?.tipo ?? "");
@@ -58,6 +61,7 @@ export default function FiancaModal({
     setTelefone(valorAtual?.telefone ?? "");
     setRg(valorAtual?.rg ?? "");
     setCpf(valorAtual?.cpf ?? "");
+    setPessoa(tipoDocumento(valorAtual?.cpf ?? ""));
     setAberto(true);
   }
 
@@ -69,7 +73,7 @@ export default function FiancaModal({
 
   function salvar() {
     if (!podeSalvar() || !tipo) return;
-    onSalvar({ tipo, nome, telefone, rg, cpf });
+    onSalvar({ tipo, nome, telefone, rg: juridica ? "" : rg, cpf });
     setAberto(false);
   }
 
@@ -108,11 +112,23 @@ export default function FiancaModal({
               ))}
             </select>
 
+            {tipo === "FIADOR" && (
+              <TipoPessoa
+                nome="pessoa-fiador"
+                valor={pessoa}
+                onChange={(novo) => {
+                  setPessoa(novo);
+                  setCpf("");
+                  if (novo === "CNPJ") setRg("");
+                }}
+              />
+            )}
+
             {precisaNome(tipo) && (
               <>
                 <div className="mb-4">
                   <label className="mb-1 block text-sm font-medium text-slate-700 dark:text-slate-300">
-                    {tipo === "FIADOR" ? "Nome" : "Empresa"}
+                    {tipo !== "FIADOR" ? "Empresa" : juridica ? "Razão social" : "Nome"}
                   </label>
                   <input
                     value={nome}
@@ -135,7 +151,8 @@ export default function FiancaModal({
                         className={CAMPO_CLASSE}
                       />
                     </div>
-                    <div className="mb-6 grid grid-cols-2 gap-4">
+                    <div className={`mb-6 grid gap-4 ${juridica ? "grid-cols-1" : "grid-cols-2"}`}>
+                      {!juridica && (
                       <div>
                         <label className="mb-1 block text-sm font-medium text-slate-700 dark:text-slate-300">
                           RG <span className="font-normal text-slate-400">(opcional)</span>
@@ -146,16 +163,19 @@ export default function FiancaModal({
                           className={CAMPO_CLASSE}
                         />
                       </div>
+                      )}
                       <div>
                         <label className="mb-1 block text-sm font-medium text-slate-700 dark:text-slate-300">
-                          CPF <span className="font-normal text-slate-400">(opcional)</span>
+                          {pessoa} <span className="font-normal text-slate-400">(opcional)</span>
                         </label>
                         <input
                           type="text"
-                          inputMode="numeric"
-                          placeholder="000.000.000-00"
+                          inputMode={juridica ? "text" : "numeric"}
+                          placeholder={juridica ? "00.000.000/0000-00" : "000.000.000-00"}
                           value={cpf}
-                          onChange={(e) => setCpf(formatCPF(e.target.value))}
+                          onChange={(e) =>
+                            setCpf(juridica ? formatCNPJ(e.target.value) : formatCPF(e.target.value))
+                          }
                           className={CAMPO_CLASSE}
                         />
                       </div>

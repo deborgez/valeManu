@@ -4,7 +4,7 @@ import Link from "next/link";
 import { formatEndereco } from "@/lib/endereco";
 import { LABEL_TIPO_FIANCA } from "@/lib/labels";
 import { formatData } from "@/lib/datahora";
-import { formatMoedaExibicao } from "@/lib/masks";
+import { formatMoedaExibicao, tipoDocumento } from "@/lib/masks";
 import { auth } from "@/lib/auth";
 import ExcluirProcessoBotao from "@/components/ExcluirProcessoBotao";
 import { excluirProcesso } from "../actions";
@@ -125,7 +125,7 @@ export default async function ProcessoDetalhePage({
               <ul className="flex flex-col gap-1 text-sm">
                 {locadores.map((parte) => (
                   <li key={parte.id} className="text-slate-700 dark:text-slate-300">
-                    {[parte.nome, parte.telefone, parte.cpf && `CPF ${parte.cpf}`]
+                    {[parte.nome, parte.telefone, parte.cpf && `${tipoDocumento(parte.cpf)} ${parte.cpf}`]
                       .filter(Boolean)
                       .join(" — ")}
                   </li>
@@ -141,7 +141,7 @@ export default async function ProcessoDetalhePage({
               <ul className="flex flex-col gap-1 text-sm">
                 {locatarios.map((parte) => (
                   <li key={parte.id} className="text-slate-700 dark:text-slate-300">
-                    {[parte.nome, parte.telefone, parte.cpf && `CPF ${parte.cpf}`]
+                    {[parte.nome, parte.telefone, parte.cpf && `${tipoDocumento(parte.cpf)} ${parte.cpf}`]
                       .filter(Boolean)
                       .join(" — ")}
                   </li>
@@ -165,7 +165,7 @@ export default async function ProcessoDetalhePage({
                 <p className="text-slate-500 dark:text-slate-400">
                   {processo.fiancaRg && `RG ${processo.fiancaRg}`}
                   {processo.fiancaRg && processo.fiancaCpf ? ", " : ""}
-                  {processo.fiancaCpf && `CPF ${processo.fiancaCpf}`}
+                  {processo.fiancaCpf && `${tipoDocumento(processo.fiancaCpf)} ${processo.fiancaCpf}`}
                 </p>
               )}
             </>

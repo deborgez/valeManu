@@ -1,6 +1,6 @@
 "use client";
 
-import { formatCPF } from "@/lib/masks";
+import { formatCpfCnpj } from "@/lib/masks";
 import { InputHTMLAttributes } from "react";
 
 export default function CpfInput({
@@ -12,13 +12,12 @@ export default function CpfInput({
     <input
       {...props}
       type="text"
-      inputMode="numeric"
-      placeholder="000.000.000-00"
+      placeholder="CPF ou CNPJ"
       defaultValue={
-        typeof defaultValue === "string" ? formatCPF(defaultValue) : ""
+        typeof defaultValue === "string" ? formatCpfCnpj(defaultValue) : ""
       }
       onChange={(e) => {
-        e.target.value = formatCPF(e.target.value);
+        e.target.value = formatCpfCnpj(e.target.value);
       }}
       className={className}
     />

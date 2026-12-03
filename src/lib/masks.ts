@@ -27,6 +27,33 @@ export function formatCPF(value: string): string {
     .replace(/\.(\d{3})(\d)/, ".$1-$2");
 }
 
+// Desde 2026 o CNPJ pode ter letras nas 12 primeiras posições; os 2 dígitos finais continuam numéricos.
+export function formatCNPJ(value: string): string {
+  const limpo = value.toUpperCase().replace(/[^A-Z0-9]/g, "");
+  const base = limpo.slice(0, 12);
+  const verificadores = limpo.slice(12).replace(/\D/g, "").slice(0, 2);
+  const c = base + verificadores;
+
+  let saida = c.slice(0, 2);
+  if (c.length > 2) saida += `.${c.slice(2, 5)}`;
+  if (c.length > 5) saida += `.${c.slice(5, 8)}`;
+  if (c.length > 8) saida += `/${c.slice(8, 12)}`;
+  if (c.length > 12) saida += `-${c.slice(12)}`;
+  return saida;
+}
+
+export type TipoDocumento = "CPF" | "CNPJ";
+
+export function tipoDocumento(value: string): TipoDocumento {
+  const limpo = value.toUpperCase().replace(/[^A-Z0-9]/g, "");
+  return value.includes("/") || /[A-Z]/.test(limpo) || limpo.length > 11 ? "CNPJ" : "CPF";
+}
+
+// Para campos que aceitam os dois: vira CNPJ quando passa do tamanho de um CPF.
+export function formatCpfCnpj(value: string): string {
+  return tipoDocumento(value) === "CNPJ" ? formatCNPJ(value) : formatCPF(value);
+}
+
 export const PREFIXO_NUMERO_PROCESSO = "IMB.LC.1.";
 
 export function formatNumeroProcesso(value: string): string {

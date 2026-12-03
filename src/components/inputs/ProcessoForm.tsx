@@ -9,6 +9,7 @@ import FiancaModal, { type Fianca } from "./FiancaModal";
 import CaptadorModal from "./CaptadorModal";
 import { formatEndereco } from "@/lib/endereco";
 import { LABEL_TIPO_FIANCA } from "@/lib/labels";
+import { tipoDocumento } from "@/lib/masks";
 
 const CAMPO_CLASSE =
   "w-full rounded border border-slate-300 dark:border-slate-600 bg-white px-3 py-2 text-sm dark:bg-slate-900 dark:text-slate-100";
@@ -224,7 +225,7 @@ export default function ProcessoForm({
                 <span>
                   {p.nome}
                   {p.telefone ? ` | ${p.telefone}` : ""}
-                  {p.cpf ? ` — CPF ${p.cpf}` : ""}
+                  {p.cpf ? ` — ${tipoDocumento(p.cpf)} ${p.cpf}` : ""}
                 </span>
                 <span className="flex shrink-0 items-center gap-3">
                   <ParteModal
@@ -269,7 +270,7 @@ export default function ProcessoForm({
                 <span>
                   {p.nome}
                   {p.telefone ? ` | ${p.telefone}` : ""}
-                  {p.cpf ? ` — CPF ${p.cpf}` : ""}
+                  {p.cpf ? ` — ${tipoDocumento(p.cpf)} ${p.cpf}` : ""}
                 </span>
                 <span className="flex shrink-0 items-center gap-3">
                   <ParteModal

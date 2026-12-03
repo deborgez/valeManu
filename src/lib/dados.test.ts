@@ -1,3 +1,4 @@
+import { formatCNPJ, formatCpfCnpj, tipoDocumento } from "./masks";
 import { describe, expect, it } from "vitest";
 import ExcelJS from "exceljs";
 import { especialidadeCanonica } from "./especialidades";
@@ -73,5 +74,24 @@ describe("máscaras", () => {
     expect(parseMoeda("1.234,56")).toBe(1234.56);
     expect(parseMoeda("")).toBe(0);
     expect(parseMoeda(null)).toBe(0);
+  });
+});
+
+describe("CPF e CNPJ", () => {
+  it("aplica a máscara de CNPJ, inclusive com letras", () => {
+    expect(formatCNPJ("11222333000181")).toBe("11.222.333/0001-81");
+    expect(formatCNPJ("12abc34501de35")).toBe("12.ABC.345/01DE-35");
+    expect(formatCNPJ("112223")).toBe("11.222.3");
+  });
+
+  it("reconhece o tipo do documento", () => {
+    expect(tipoDocumento("123.456.789-09")).toBe("CPF");
+    expect(tipoDocumento("11.222.333/0001-81")).toBe("CNPJ");
+    expect(tipoDocumento("")).toBe("CPF");
+  });
+
+  it("campo único troca de máscara quando passa do tamanho do CPF", () => {
+    expect(formatCpfCnpj("12345678909")).toBe("123.456.789-09");
+    expect(formatCpfCnpj("123.456.789-091")).toBe("12.345.678/9091");
   });
 });

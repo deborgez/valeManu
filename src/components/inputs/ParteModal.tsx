@@ -1,7 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { formatTelefone, formatCPF } from "@/lib/masks";
+import { formatTelefone, formatCPF, formatCNPJ, tipoDocumento, type TipoDocumento } from "@/lib/masks";
+import TipoPessoa from "./TipoPessoa";
 
 const CAMPO_CLASSE =
   "w-full rounded border border-slate-300 dark:border-slate-600 bg-white px-3 py-2 text-sm dark:bg-slate-900 dark:text-slate-100";
@@ -33,11 +34,14 @@ export default function ParteModal({
   const [nome, setNome] = useState("");
   const [telefone, setTelefone] = useState("");
   const [cpf, setCpf] = useState("");
+  const [pessoa, setPessoa] = useState<TipoDocumento>("CPF");
+  const juridica = pessoa === "CNPJ";
 
   function abrir() {
     setNome(parteInicial?.nome ?? "");
     setTelefone(parteInicial?.telefone ?? "");
     setCpf(parteInicial?.cpf ?? "");
+    setPessoa(tipoDocumento(parteInicial?.cpf ?? ""));
     setAberto(true);
   }
 
@@ -78,9 +82,18 @@ export default function ParteModal({
               {editando ? "Editar" : "Adicionar"} {LABEL_PARTE[tipo]}
             </h3>
 
+            <TipoPessoa
+              nome={`pessoa-${tipo}`}
+              valor={pessoa}
+              onChange={(novo) => {
+                setPessoa(novo);
+                setCpf("");
+              }}
+            />
+
             <div className="mb-4">
               <label className="mb-1 block text-sm font-medium text-slate-700 dark:text-slate-300">
-                Nome completo
+                {juridica ? "Razão social" : "Nome completo"}
               </label>
               <input
                 value={nome}
@@ -104,14 +117,16 @@ export default function ParteModal({
             </div>
             <div className="mb-4">
               <label className="mb-1 block text-sm font-medium text-slate-700 dark:text-slate-300">
-                CPF <span className="font-normal text-slate-400">(opcional)</span>
+                {pessoa} <span className="font-normal text-slate-400">(opcional)</span>
               </label>
               <input
                 type="text"
-                inputMode="numeric"
-                placeholder="000.000.000-00"
+                inputMode={juridica ? "text" : "numeric"}
+                placeholder={juridica ? "00.000.000/0000-00" : "000.000.000-00"}
                 value={cpf}
-                onChange={(e) => setCpf(formatCPF(e.target.value))}
+                onChange={(e) =>
+                  setCpf(juridica ? formatCNPJ(e.target.value) : formatCPF(e.target.value))
+                }
                 className={CAMPO_CLASSE}
               />
             </div>
