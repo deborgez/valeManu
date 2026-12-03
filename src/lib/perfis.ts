@@ -34,8 +34,8 @@ export function rotaPermitida(role: string | undefined, pathname: string): boole
     return pathname === "/vistorias" || pathname.startsWith("/vistorias/");
   }
   if (role === "CORRETOR") {
-    if (/^\/cadastro\/[^/]+\/editar/.test(pathname)) return false;
     if (pathname.startsWith("/vistorias/solicitacoes")) return false;
+    if (pathname === "/cadastro/importar") return false;
     return (
       pathname === "/vistorias" ||
       pathname.startsWith("/vistorias/") ||

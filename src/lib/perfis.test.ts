@@ -16,10 +16,11 @@ describe("rotaPermitida", () => {
     expect(rotaPermitida("VISTORIADOR", "/distrato")).toBe(false);
   });
 
-  it("corretor acessa processos e vistorias, mas não edita processo", () => {
+  it("corretor acessa processos (inclusive edição) e vistorias, mas não importa", () => {
     expect(rotaPermitida("CORRETOR", "/cadastro")).toBe(true);
     expect(rotaPermitida("CORRETOR", "/cadastro/novo")).toBe(true);
-    expect(rotaPermitida("CORRETOR", "/cadastro/abc/editar")).toBe(false);
+    expect(rotaPermitida("CORRETOR", "/cadastro/abc/editar")).toBe(true);
+    expect(rotaPermitida("CORRETOR", "/cadastro/importar")).toBe(false);
     expect(rotaPermitida("CORRETOR", "/vistorias/entrada")).toBe(true);
     expect(rotaPermitida("CORRETOR", "/vistorias/solicitacoes")).toBe(false);
     expect(rotaPermitida("CORRETOR", "/distrato")).toBe(false);

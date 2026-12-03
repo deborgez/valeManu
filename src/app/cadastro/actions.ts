@@ -128,7 +128,7 @@ export async function criarProcesso(formData: FormData) {
 
 export async function editarProcesso(processoId: string, formData: FormData) {
   const session = await auth();
-  if (session?.user.role !== "ADMIN" && session?.user.role !== "ADMINISTRATIVO") {
+  if (!["ADMIN", "ADMINISTRATIVO", "CORRETOR"].includes(session?.user.role ?? "")) {
     throw new Error("Seu perfil não pode editar processos.");
   }
 
