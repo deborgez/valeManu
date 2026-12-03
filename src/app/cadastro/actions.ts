@@ -8,6 +8,7 @@ import { parseMoeda } from "@/lib/masks";
 import { registrarAuditoria } from "@/lib/auditoria";
 import { apagarProcessoCompleto } from "@/lib/exclusaoProcesso";
 import { revalidatePath } from "next/cache";
+import { erroNumeroProcesso, renomearNasManutencoes } from "@/lib/numeroProcesso";
 
 const TIPOS_FIANCA = [
   "FIADOR",
@@ -86,13 +87,28 @@ function parsePartesProcesso(formData: FormData) {
   }));
 }
 
+// Devolve a mensagem de problema do número, para o formulário mostrar sem perder o que foi digitado.
+async function conferirNumero(numero: string, processoId?: string) {
+  const invalido = erroNumeroProcesso(numero);
+  if (invalido) return invalido;
+  const outro = await prisma.processo.findUnique({
+    where: { numeroProcesso: numero },
+    select: { id: true },
+  });
+  return outro && outro.id !== processoId ? `Já existe um processo com o número ${numero}.` : null;
+}
+
 export async function criarProcesso(formData: FormData) {
   const session = await auth();
   if (!session) throw new Error("Não autenticado.");
 
+  const numeroProcesso = String(formData.get("numeroProcesso") || "").trim();
+  const erro = await conferirNumero(numeroProcesso);
+  if (erro) return { erro };
+
   const processo = await prisma.processo.create({
     data: {
-      numeroProcesso: String(formData.get("numeroProcesso")),
+      numeroProcesso,
       ...parseCamposProcesso(formData),
       criadoPorId: session.user.id,
       partes: { create: parsePartesProcesso(formData) },
@@ -112,31 +128,48 @@ export async function criarProcesso(formData: FormData) {
 
 export async function editarProcesso(processoId: string, formData: FormData) {
   const session = await auth();
-  if (!session) throw new Error("Não autenticado.");
+  if (session?.user.role !== "ADMIN" && session?.user.role !== "ADMINISTRATIVO") {
+    throw new Error("Seu perfil não pode editar processos.");
+  }
 
-  await prisma.$transaction([
-    prisma.parteProcesso.deleteMany({ where: { processoId } }),
-    prisma.processo.update({
-      where: { id: processoId },
-      data: {
-        ...parseCamposProcesso(formData),
-        partes: { create: parsePartesProcesso(formData) },
-      },
-    }),
-  ]);
-
-  const atual = await prisma.processo.findUnique({
+  const { numeroProcesso: antigo } = await prisma.processo.findUniqueOrThrow({
     where: { id: processoId },
     select: { numeroProcesso: true },
   });
+  const novo = String(formData.get("numeroProcesso") || "").trim() || antigo;
+  const mudouNumero = novo !== antigo;
+  if (mudouNumero) {
+    const erro = await conferirNumero(novo, processoId);
+    if (erro) return { erro };
+  }
+
+  const manutencoesAtualizadas = await prisma.$transaction(
+    async (tx) => {
+      await tx.parteProcesso.deleteMany({ where: { processoId } });
+      await tx.processo.update({
+        where: { id: processoId },
+        data: {
+          numeroProcesso: novo,
+          ...parseCamposProcesso(formData),
+          partes: { create: parsePartesProcesso(formData) },
+        },
+      });
+      return mudouNumero ? renomearNasManutencoes(tx, antigo, novo) : 0;
+    },
+    { timeout: 30000 }
+  );
+
   await registrarAuditoria({
     entidade: "PROCESSO",
     entidadeId: processoId,
-    referencia: atual?.numeroProcesso,
+    referencia: novo,
     acao: "Editou",
-    detalhe: "Dados do processo alterados",
+    detalhe: mudouNumero
+      ? `Número alterado de ${antigo} para ${novo} (manutenções atualizadas: ${manutencoesAtualizadas})`
+      : "Dados do processo alterados",
   });
 
+  revalidatePath("/", "layout");
   redirect(`/cadastro/${processoId}`);
 }
 

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useTransition, type FormEvent } from "react";
 import NumeroProcessoInput from "./NumeroProcessoInput";
 import MoedaInput from "./MoedaInput";
 import ImovelModal, { type Endereco } from "./ImovelModal";
@@ -34,7 +34,7 @@ export default function ProcessoForm({
   unidadePadrao,
   processoInicial,
 }: {
-  action: (formData: FormData) => Promise<void>;
+  action: (formData: FormData) => Promise<{ erro: string } | void>;
   unidadePadrao?: string;
   processoInicial?: ProcessoInicial;
 }) {
@@ -47,6 +47,19 @@ export default function ProcessoForm({
     processoInicial?.captador ?? null
   );
   const editando = Boolean(processoInicial);
+  const [erro, setErro] = useState<string | null>(null);
+  const [salvando, iniciarSalvamento] = useTransition();
+
+  // Envio manual: com <form action> os campos voltariam ao valor original se houvesse erro.
+  function enviar(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const dados = new FormData(e.currentTarget);
+    setErro(null);
+    iniciarSalvamento(async () => {
+      const resultado = await action(dados);
+      if (resultado?.erro) setErro(resultado.erro);
+    });
+  }
 
   function substituirParte(index: number, parte: Parte) {
     setPartes((atual) => atual.map((p, i) => (i === index ? parte : p)));
@@ -69,7 +82,7 @@ export default function ProcessoForm({
   ].filter(Boolean) as string[];
 
   return (
-    <form action={action}>
+    <form onSubmit={enviar}>
       <section className={SECAO_CLASSE}>
         <h2 className="mb-4 text-sm font-semibold text-slate-900 dark:text-slate-100">
           Dados do Processo
@@ -82,10 +95,14 @@ export default function ProcessoForm({
             <NumeroProcessoInput
               name="numeroProcesso"
               required
-              readOnly={editando}
               defaultValue={processoInicial?.numeroProcesso}
-              className={`${CAMPO_CLASSE} ${editando ? "opacity-60" : ""}`}
+              className={CAMPO_CLASSE}
             />
+            {editando && (
+              <p className="mt-1 text-xs text-slate-400 dark:text-slate-500">
+                Ao mudar o número, as manutenções do processo são atualizadas junto.
+              </p>
+            )}
           </div>
           <div>
             <label className="mb-1 block text-sm font-medium text-slate-700 dark:text-slate-300">
@@ -312,11 +329,16 @@ export default function ProcessoForm({
       <div className="flex items-center gap-3">
         <button
           type="submit"
-          disabled={faltando.length > 0}
+          disabled={faltando.length > 0 || salvando}
           className="rounded bg-slate-900 dark:bg-slate-700 px-4 py-2 text-sm font-medium text-white hover:bg-slate-800 dark:hover:bg-slate-600 disabled:opacity-50"
         >
-          {editando ? "Salvar Alterações" : "Cadastrar Processo"}
+          {salvando ? "Salvando..." : editando ? "Salvar Alterações" : "Cadastrar Processo"}
         </button>
+        {erro && (
+          <p role="alert" className="text-sm font-medium text-red-600 dark:text-red-400">
+            {erro}
+          </p>
+        )}
         {faltando.length > 0 && (
           <p className="text-xs text-slate-500 dark:text-slate-400">
             Falta cadastrar: {faltando.join(" e ")}.

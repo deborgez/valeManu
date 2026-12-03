@@ -67,7 +67,7 @@ export default async function EditarProcessoPage({
       <ProcessoForm
         action={async (formData: FormData) => {
           "use server";
-          await editarProcesso(processo.id, formData);
+          return editarProcesso(processo.id, formData);
         }}
         processoInicial={processoInicial}
       />
