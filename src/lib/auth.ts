@@ -35,6 +35,7 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
           email: user.email,
           role: user.role,
           unidade: user.unidade,
+          somenteLeitura: user.somenteLeitura,
         };
       },
     }),
@@ -45,6 +46,7 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
         token.id = user.id;
         token.role = (user as { role?: string }).role;
         token.unidade = (user as { unidade?: string | null }).unidade ?? null;
+        token.somenteLeitura = (user as { somenteLeitura?: boolean }).somenteLeitura ?? false;
         token.verificadoEm = Date.now();
         return token;
       }
@@ -55,11 +57,12 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
       try {
         const atual = await prisma.user.findUnique({
           where: { id: token.id as string },
-          select: { role: true, unidade: true },
+          select: { role: true, unidade: true, somenteLeitura: true },
         });
         if (!atual) return null; // usuário excluído: encerra a sessão
         token.role = atual.role;
         token.unidade = atual.unidade ?? null;
+        token.somenteLeitura = atual.somenteLeitura;
         token.verificadoEm = Date.now();
       } catch (erro) {
         console.error("Falha ao atualizar o perfil da sessão:", erro);
@@ -72,6 +75,7 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
         session.user.id = token.id as string;
         session.user.role = token.role as string;
         session.user.unidade = (token.unidade as string | null) ?? null;
+        session.user.somenteLeitura = token.somenteLeitura === true;
       }
       return session;
     },

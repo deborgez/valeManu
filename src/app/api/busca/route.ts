@@ -1,5 +1,4 @@
-"use server";
-
+import type { NextRequest } from "next/server";
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { formatEndereco } from "@/lib/endereco";
@@ -11,7 +10,7 @@ export type ResultadoBusca = {
   href: string;
 };
 
-export async function buscaGlobal(termo: string): Promise<ResultadoBusca[]> {
+async function buscar(termo: string): Promise<ResultadoBusca[]> {
   const session = await auth();
   if (!session) return [];
   const role = session.user.role;
@@ -75,4 +74,8 @@ export async function buscaGlobal(termo: string): Promise<ResultadoBusca[]> {
       href: `/distrato/${d.id}`,
     })),
   ];
+}
+
+export async function GET(request: NextRequest) {
+  return Response.json(await buscar(request.nextUrl.searchParams.get("q") ?? ""));
 }

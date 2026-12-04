@@ -31,6 +31,7 @@ export async function notificar({
       where: {
         OR: [{ role: { in: perfis } }, { id: { in: usuarios } }],
         NOT: { notificacoesDesativadas: { has: categoria } },
+        somenteLeitura: false,
       },
       select: { id: true },
     });

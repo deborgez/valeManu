@@ -38,7 +38,10 @@ export default async function UsuariosPage() {
               <tr key={u.id} className="border-t border-slate-100 dark:border-slate-700">
                 <td className="px-4 py-2">{u.nome}</td>
                 <td className="px-4 py-2">{u.email}</td>
-                <td className="px-4 py-2">{LABEL_PERFIL[u.role] ?? u.role}</td>
+                <td className="px-4 py-2">
+                  {LABEL_PERFIL[u.role] ?? u.role}
+                  {u.somenteLeitura && " (somente leitura)"}
+                </td>
                 <td className="px-4 py-2 text-right">
                   <Link
                     href={`/usuarios/${u.id}`}

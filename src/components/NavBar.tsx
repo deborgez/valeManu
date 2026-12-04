@@ -1,6 +1,6 @@
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
-import { sair } from "./actions";
+import BotaoSair from "./BotaoSair";
 import ThemeToggle from "./ThemeToggle";
 import NotificacoesSino from "./NotificacoesSino";
 import BuscaGlobal from "./BuscaGlobal";
@@ -29,7 +29,8 @@ export default async function NavBar() {
 
   const nomeUsuario = session.user.name ?? "";
   const inicial = nomeUsuario.charAt(0).toUpperCase() || "?";
-  const perfil = LABEL_PERFIL[session.user.role] ?? "";
+  const perfilBase = LABEL_PERFIL[session.user.role] ?? "";
+  const perfil = session.user.somenteLeitura ? `${perfilBase} (somente leitura)` : perfilBase;
 
   return (
     <nav className="print:hidden sticky top-0 z-20 border-b border-slate-200/80 bg-white/90 backdrop-blur-md dark:border-slate-700/70 dark:bg-slate-900/85">
@@ -100,31 +101,29 @@ export default async function NavBar() {
               )}
             </div>
           </Link>
-          <form action={sair}>
-            <button
-              type="submit"
-              title="Sair"
-              aria-label="Sair"
-              className="flex h-9 w-9 items-center justify-center rounded-full text-slate-500 hover:bg-slate-100 hover:text-red-600 dark:text-slate-400 dark:hover:bg-slate-700 dark:hover:text-red-400"
+          <BotaoSair>
+            <svg
+              xmlns="http://www.w3.org/2000/svg"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth={1.8}
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              className="h-5 w-5"
             >
-              <svg
-                xmlns="http://www.w3.org/2000/svg"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth={1.8}
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                className="h-5 w-5"
-              >
-                <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
-                <path d="M16 17l5-5-5-5" />
-                <path d="M21 12H9" />
-              </svg>
-            </button>
-          </form>
+              <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
+              <path d="M16 17l5-5-5-5" />
+              <path d="M21 12H9" />
+            </svg>
+          </BotaoSair>
         </div>
       </div>
+      {session.user.somenteLeitura && (
+        <p className="border-t border-amber-200 bg-amber-50 px-4 py-1 text-center text-xs font-medium text-amber-800 dark:border-amber-900 dark:bg-amber-950 dark:text-amber-300">
+          Acesso somente leitura: nenhuma alteração será salva.
+        </p>
+      )}
     </nav>
   );
 }

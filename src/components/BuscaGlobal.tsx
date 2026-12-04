@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { buscaGlobal, type ResultadoBusca } from "@/app/busca/actions";
+import type { ResultadoBusca } from "@/app/api/busca/route";
 
 export default function BuscaGlobal() {
   const [termo, setTermo] = useState("");
@@ -19,7 +19,8 @@ export default function BuscaGlobal() {
     const espera = setTimeout(async () => {
       setBuscando(true);
       try {
-        const lista = await buscaGlobal(q);
+        const resposta = await fetch(`/api/busca?q=${encodeURIComponent(q)}`);
+        const lista: ResultadoBusca[] = resposta.ok ? await resposta.json() : [];
         if (minhaBusca === contador.current) setResultados(lista);
       } finally {
         if (minhaBusca === contador.current) setBuscando(false);

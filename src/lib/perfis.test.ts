@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  escritaBloqueada,
   paginaInicial,
   perfilValido,
   podeEntregarVistoria,
@@ -74,5 +75,24 @@ describe("página inicial e perfil válido", () => {
   it("perfil desconhecido vira administrativo", () => {
     expect(perfilValido("QUALQUER")).toBe("ADMINISTRATIVO");
     expect(perfilValido("CORRETOR")).toBe("CORRETOR");
+  });
+});
+
+describe("conta somente leitura", () => {
+  it("consulta, mas não grava em nenhum endereço", () => {
+    expect(escritaBloqueada(true, "GET", "/cadastro")).toBe(false);
+    for (const caminho of ["/cadastro", "/login", "/orcamento/abc", "/api/blob/upload"]) {
+      expect(escritaBloqueada(true, "POST", caminho)).toBe(true);
+    }
+    expect(escritaBloqueada(true, "DELETE", "/qualquer")).toBe(true);
+  });
+
+  it("consegue sair do sistema", () => {
+    expect(escritaBloqueada(true, "POST", "/api/auth/signout")).toBe(false);
+  });
+
+  it("não afeta as demais contas", () => {
+    expect(escritaBloqueada(false, "POST", "/cadastro")).toBe(false);
+    expect(escritaBloqueada(undefined, "POST", "/cadastro")).toBe(false);
   });
 });

@@ -1,0 +1,1 @@
+ALTER TABLE "User" ADD COLUMN "somenteLeitura" BOOLEAN NOT NULL DEFAULT false;

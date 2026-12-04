@@ -6,11 +6,13 @@ declare module "next-auth" {
       id: string;
       role: string;
       unidade: string | null;
+      somenteLeitura: boolean;
     } & DefaultSession["user"];
   }
 
   interface User {
     role?: string;
     unidade?: string | null;
+    somenteLeitura?: boolean;
   }
 }

@@ -142,6 +142,7 @@ model User {
   senhaHash  String
   role       Role     @default(ADMINISTRATIVO)
   unidade    String?
+  somenteLeitura Boolean @default(false)
   createdAt  DateTime @default(now())
 
   manutencoesCriadas Manutencao[]      @relation("CriadoPor")

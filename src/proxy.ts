@@ -1,11 +1,19 @@
 import { auth } from "@/lib/auth";
 import { NextResponse } from "next/server";
-import { paginaInicial, rotaPermitida } from "@/lib/perfis";
+import { escritaBloqueada, paginaInicial, rotaPermitida } from "@/lib/perfis";
 
 const PUBLIC_PATHS = ["/login", "/orcamento"];
 
 export default auth((req) => {
   const { pathname } = req.nextUrl;
+
+  // Vem antes das rotas públicas: uma ação do servidor pode ser enviada a qualquer endereço.
+  if (escritaBloqueada(req.auth?.user?.somenteLeitura, req.method, pathname)) {
+    return new NextResponse("Acesso somente leitura: esta conta não pode fazer alterações.", {
+      status: 403,
+      headers: { "content-type": "text/plain; charset=utf-8" },
+    });
+  }
 
   const isPublic =
     PUBLIC_PATHS.some((p) => pathname.startsWith(p)) ||
@@ -33,5 +41,5 @@ export default auth((req) => {
 });
 
 export const config = {
-  matcher: ["/((?!_next/static|_next/image|favicon.ico).*)"],
+  matcher: ["/((?!_next/static/|_next/image$|favicon\\.ico$).*)"],
 };
